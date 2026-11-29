@@ -41,6 +41,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.drawscope.withTransform
@@ -215,15 +216,22 @@ fun WorldScreen(workspace: JsonObject, onSave: (JsonObject.() -> Unit) -> Unit) 
                 frame.intValue
                 val h = hour(); val w = weather()
                 sim.vw = size.width; sim.vh = size.height
-                val sc = size.height / RoomArt.H * sim.zoom
+                // Never show less than ~470 world units across, so lying-down poses (sleep) are never cropped on tall phones.
+                val lying = sim.act.id == "sleep" && sim.mode == "do"
+                val base = minOf(size.height / RoomArt.H, size.width / 470f)
+                val sc = base * sim.zoom
                 val half = size.width / sc / 2f
-                val cx = if (half * 2f >= Rooms.W) Rooms.W / 2f else sim.camX.coerceIn(half, Rooms.W - half)
+                val cx = if (half * 2f >= Rooms.W) Rooms.W / 2f else if (lying) sim.x.coerceIn(half, Rooms.W - half) else sim.camX.coerceIn(half, Rooms.W - half)
                 val halfH = size.height / sc / 2f
                 val cy = if (halfH * 2f >= RoomArt.H) RoomArt.H / 2f else (330f).coerceIn(halfH, RoomArt.H - halfH)
                 sim.sc = sc; sim.tx = size.width / 2f - cx * sc; sim.ty = size.height / 2f - cy * sc
+                // backdrop for any band the room does not cover
+                drawRect(Brush.verticalGradient(listOf(Color(0xFFFFD9E6), Color(0xFFFFEFD9), Color(0xFFE9C9A8))), Offset.Zero, size)
                 withTransform({ translate(sim.tx, sim.ty); scale(sc, sc, Offset.Zero) }) {
                     with(RoomArt) { drawRoom(sim.room, h, w, sim.t) }
+                    if (lying) drawPillow(sim.x - sim.facing * 111f, GROUND, sim.facing)
                     drawGirl(Looks.of(sim.lookId), sim.pose(), sim.x, GROUND, UNIT, sim.facing, sim.t, sim.blinkT > 0f)
+                    if (lying) drawBlanket(sim.x, GROUND, sim.facing, sim.t)
                     if (sim.sparkle > 0f) for (i in 0 until 10) {
                         val f = 1.2f - sim.sparkle
                         val a = i * .63f + f * 2f
@@ -321,4 +329,24 @@ private fun RoundBtn(icon: String, label: String, on: Boolean, onClick: () -> Un
         Box(Modifier.size(52.dp).clip(CircleShape).background(if (on) Color(0xFFFF6B9D) else Color.White.copy(alpha = .92f)).clickable(onClick = onClick), contentAlignment = Alignment.Center) { Text(icon, fontSize = 24.sp) }
         if (label.isNotEmpty()) Text(label, fontSize = 11.sp, fontWeight = FontWeight.Black, color = Color.White, modifier = Modifier.padding(top = 2.dp))
     }
+}
+
+private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawPillow(x: Float, ground: Float, facing: Int) {
+    val y = ground - 78f
+    drawRoundRect(Color(0xFFFFFFFF), Offset(x - 48f, y - 16f), androidx.compose.ui.geometry.Size(96f, 44f), androidx.compose.ui.geometry.CornerRadius(22f, 22f))
+    drawRoundRect(Color(0xFFF3D5E2), Offset(x - 48f, y - 16f), androidx.compose.ui.geometry.Size(96f, 44f), androidx.compose.ui.geometry.CornerRadius(22f, 22f), style = androidx.compose.ui.graphics.drawscope.Stroke(3f))
+    drawLine(Color(0xFFF3D5E2), Offset(x - 26f, y + 6f), Offset(x + 26f, y + 6f), strokeWidth = 2f)
+}
+
+private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawBlanket(x: Float, ground: Float, facing: Int, t: Float) {
+    // covers hip to feet; her feet point away from the pillow
+    val len = 138f
+    val x0 = if (facing >= 0) x - 6f else x - len + 6f
+    val top = ground - 112f + 2f * sin(t * 1.2f)
+    val h = 76f
+    val body = androidx.compose.ui.geometry.CornerRadius(30f, 30f)
+    drawRoundRect(Color(0xFF8FA8F0), Offset(x0, top), androidx.compose.ui.geometry.Size(len, h), body)
+    drawRoundRect(Color(0xFFB4C6FF), Offset(x0, top), androidx.compose.ui.geometry.Size(len, 22f), body)
+    for (i in 0 until 4) drawCircle(Color.White.copy(alpha = .7f), 4f, Offset(x0 + 22f + i * 31f, top + 46f + (i % 2) * 8f))
+    drawRoundRect(Color(0x33000000), Offset(x0, top), androidx.compose.ui.geometry.Size(len, h), body, style = androidx.compose.ui.graphics.drawscope.Stroke(2f))
 }

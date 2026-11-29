@@ -198,7 +198,7 @@ object Poses {
             "dress" -> Pose(bob = s(t * 3.0) * 2f, lean = s(t * 3.0) * 5f, armL = 30f + 30f * s(t * 3.0), armR = 30f - 30f * s(t * 3.0), armLb = 30f, armRb = 30f, face = "happy")
             "mirror" -> Pose(headTilt = 6f * s(t * 1.2.toDouble()), armR = 100f, armRb = 110f + 5f * s(t * 2.0), armL = 8f, face = "wink")
             "think" -> Pose(headTilt = -7f, armR = 70f, armRb = 125f, armL = 8f, face = "smile", bob = s(t * 1.3.toDouble()) * 1.5f)
-            "eat" -> Pose(armR = 55f + 30f * maxOf(0f, s(t * 2.4.toDouble())), armRb = 105f, armL = 20f, armLb = 50f, face = "happy", prop = "cup", bob = s(t * 2.4.toDouble()) * 1.5f)
+            "eat" -> Pose(armR = 55f + 30f * maxOf(0f, s(t * 2.4.toDouble())), armRb = 105f, armL = 20f, armLb = 50f, face = "talk", prop = if (s(t * 0.35) > 0f) "toast" else "cup", bob = s(t * 2.4.toDouble()) * 1.5f)
             "cook" -> Pose(armR = 40f, armRb = 70f + 10f * s(t * 5.0), armL = 30f, armLb = 50f, face = "smile", lean = 3f, prop = "spoon")
             "write" -> sit.copy(lean = 10f, headTilt = 8f, armR = 55f, armRb = 70f + 6f * s(t * 4.0), armL = 45f, armLb = 60f, face = "think", prop = "pen")
             "type" -> sit.copy(lean = 8f, armR = 60f + 4f * s(t * 9.0), armRb = 62f, armL = 60f - 4f * s(t * 9.0), armLb = 62f, face = "smile", prop = "")

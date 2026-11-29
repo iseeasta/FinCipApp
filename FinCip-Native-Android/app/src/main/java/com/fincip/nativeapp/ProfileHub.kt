@@ -148,6 +148,7 @@ private fun HubHeader(workspace: JsonObject) {
             val bannerImg = if (raw.string("bannerMode") == "photo") com.fincip.nativeapp.ui.rememberUserImage(androidx.compose.ui.platform.LocalContext.current, true, raw.double("bannerStamp").toLong()) else null
             if (bannerImg != null) androidx.compose.foundation.Image(bannerImg, null, Modifier.fillMaxWidth().height(104.dp).clip(RoundedCornerShape(18.dp)), contentScale = androidx.compose.ui.layout.ContentScale.Crop)
             else Box(Modifier.fillMaxWidth().height(104.dp).clip(RoundedCornerShape(18.dp)).background(Brush.linearGradient(banner)))
+            com.fincip.nativeapp.ui.ProfileFx(raw.string("fx", "none"), Modifier.fillMaxWidth().height(104.dp).clip(RoundedCornerShape(18.dp)))
             Box(Modifier.padding(top = 62.dp).align(Alignment.TopCenter).background(MaterialTheme.colorScheme.surface, CircleShape).padding(5.dp)) { com.fincip.nativeapp.ui.UserAvatar(p, size = 84.dp) }
         }
         Spacer(Modifier.height(48.dp))
@@ -225,6 +226,7 @@ private fun ProfileEditor(profile: JsonObject, onChange: (JsonObject.() -> Unit)
                 val bannerImg = if (profile.string("bannerMode") == "photo") com.fincip.nativeapp.ui.rememberUserImage(ctx, true, profile.double("bannerStamp").toLong()) else null
                 if (bannerImg != null) androidx.compose.foundation.Image(bannerImg, null, Modifier.fillMaxWidth().height(110.dp), contentScale = androidx.compose.ui.layout.ContentScale.Crop)
                 else Box(Modifier.fillMaxWidth().height(110.dp).background(Brush.linearGradient(Banners[banner.coerceIn(0, Banners.lastIndex)])))
+                com.fincip.nativeapp.ui.ProfileFx(profile.string("fx", "none"), Modifier.fillMaxWidth().height(110.dp))
                 Row(Modifier.align(Alignment.TopEnd).padding(10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text("Banner photo", Modifier.clip(RoundedCornerShape(50)).background(Color.Black.copy(alpha = .35f)).clickable { tap(); bannerPicker.launch("image/*") }.padding(horizontal = 12.dp, vertical = 6.dp), color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold)
                 }
@@ -263,6 +265,39 @@ private fun ProfileEditor(profile: JsonObject, onChange: (JsonObject.() -> Unit)
                     Box(Modifier.size(width = 64.dp, height = 36.dp).clip(RoundedCornerShape(12.dp)).background(Brush.linearGradient(colors))
                         .border(if (banner == i) 3.dp else 1.dp, if (banner == i) s.primary else s.outline, RoundedCornerShape(12.dp))
                         .clickable { tap(); banner = i; onChange { addProperty("banner", i); addProperty("bannerMode", "color") } })
+                }
+            }
+        }
+
+        // ---- avatar frame + profile effect
+        NeoCard {
+            val curFrame = profile.string("frame", "none")
+            val curFx = profile.string("fx", "none")
+            val pd = profileOf(JsonObject().apply { add("profile", profile) })
+            Text("AVATAR FRAME", fontSize = 11.sp, fontWeight = FontWeight.Black, letterSpacing = 1.2.sp, color = s.onSurface.copy(alpha = .5f))
+            Spacer(Modifier.height(10.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.horizontalScroll(rememberScrollState())) {
+                com.fincip.nativeapp.ui.AvatarFrames.forEach { (id, label) ->
+                    Column(Modifier.clip(RoundedCornerShape(16.dp)).background(if (curFrame == id) s.primary.copy(alpha = .16f) else Color.Transparent)
+                        .border(if (curFrame == id) 2.dp else 1.dp, if (curFrame == id) s.primary else s.outline.copy(alpha = .4f), RoundedCornerShape(16.dp))
+                        .clickable { tap(); onChange { addProperty("frame", id) } }.padding(8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                        com.fincip.nativeapp.ui.UserAvatar(pd.copy(frame = id), size = 64.dp)
+                        Text(label, fontSize = 11.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 4.dp))
+                    }
+                }
+            }
+            Spacer(Modifier.height(16.dp))
+            Text("PROFILE ANIMATION", fontSize = 11.sp, fontWeight = FontWeight.Black, letterSpacing = 1.2.sp, color = s.onSurface.copy(alpha = .5f))
+            Text("Plays over your banner and your profile tab in the sidebar.", fontSize = 12.sp, color = s.onSurface.copy(alpha = .55f), modifier = Modifier.padding(top = 2.dp))
+            Spacer(Modifier.height(10.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.horizontalScroll(rememberScrollState())) {
+                com.fincip.nativeapp.ui.ProfileEffects.forEach { (id, label) ->
+                    Box(Modifier.size(width = 92.dp, height = 62.dp).clip(RoundedCornerShape(14.dp)).background(Brush.linearGradient(listOf(Color(0xFF2B2250), Color(0xFF5B3A8C))))
+                        .border(if (curFx == id) 3.dp else 1.dp, if (curFx == id) s.primary else s.outline.copy(alpha = .4f), RoundedCornerShape(14.dp))
+                        .clickable { tap(); onChange { addProperty("fx", id) } }) {
+                        com.fincip.nativeapp.ui.ProfileFx(id, Modifier.matchParentSize())
+                        Text(label, Modifier.align(Alignment.BottomStart).padding(8.dp), color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                    }
                 }
             }
         }
@@ -325,7 +360,7 @@ private fun LockCard(onBlockScreens: (Boolean) -> Unit) {
     NeoCard {
         SectionTitle("App lock")
         Text(
-            if (has) "FinCip asks for your ${lockTypeLabel(AppLock.lockType(context)).lowercase()} when you open it." else "Lock FinCip with a password, PIN, pattern, drawing, rhythm, emoji code or colour orbs. There is no recovery: if you forget it you will have to reinstall, so keep a backup.",
+            if (has) "FinCip asks for your ${lockTypeLabel(AppLock.lockType(context)).lowercase()} when you open it." else "Lock FinCip with a password, PIN, pattern, emoji code or a safe-style vault dial. There is no recovery: if you forget it you will have to reinstall, so keep a backup.",
             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurface.copy(alpha = .7f)
         )
         Spacer(Modifier.height(12.dp))
@@ -529,6 +564,7 @@ private fun HeroCover(p: com.fincip.nativeapp.ui.ProfileData, raw: JsonObject, c
     Box(Modifier.fillMaxWidth().height(430.dp).clip(RoundedCornerShape(32.dp))) {
         if (img != null) androidx.compose.foundation.Image(img, null, Modifier.matchParentSize(), contentScale = androidx.compose.ui.layout.ContentScale.Crop)
         else Box(Modifier.matchParentSize().background(Brush.linearGradient(Banners[raw.double("banner").toInt().coerceIn(0, Banners.lastIndex)])))
+        com.fincip.nativeapp.ui.ProfileFx(raw.string("fx", "none"), Modifier.matchParentSize())
         Box(Modifier.matchParentSize().background(Brush.verticalGradient(0f to Color.Transparent, .45f to Color.Black.copy(alpha = .15f), 1f to Color.Black.copy(alpha = .82f))))
         Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp), horizontalAlignment = if (centered) Alignment.CenterHorizontally else Alignment.Start) {
             Box(Modifier.background(Color.White.copy(alpha = .9f), CircleShape).padding(4.dp)) { com.fincip.nativeapp.ui.UserAvatar(p, size = if (centered) 92.dp else 76.dp) }
@@ -583,6 +619,7 @@ private fun ProfilePage(workspace: JsonObject, onProfileChange: (JsonObject.() -
             val bannerImg = if (raw.string("bannerMode") == "photo") com.fincip.nativeapp.ui.rememberUserImage(context, true, raw.double("bannerStamp").toLong()) else null
             if (bannerImg != null) androidx.compose.foundation.Image(bannerImg, null, Modifier.fillMaxWidth().height(132.dp), contentScale = androidx.compose.ui.layout.ContentScale.Crop)
             else Box(Modifier.fillMaxWidth().height(132.dp).background(Brush.linearGradient(Banners[raw.double("banner").toInt().coerceIn(0, Banners.lastIndex)])))
+            com.fincip.nativeapp.ui.ProfileFx(raw.string("fx", "none"), Modifier.fillMaxWidth().height(132.dp))
             Box(Modifier.align(Alignment.BottomStart).offset(x = 20.dp, y = 46.dp).background(scheme.surface, CircleShape).padding(5.dp)) { com.fincip.nativeapp.ui.UserAvatar(p, size = 92.dp) }
         }
         Spacer(Modifier.height(54.dp))

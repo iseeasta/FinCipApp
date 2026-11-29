@@ -1859,7 +1859,7 @@ fun HouseholdScreen(
 
 fun profileOf(workspace: JsonObject): ProfileData {
     val p = workspace.objectOrEmpty("profile")
-    return ProfileData(p.string("name"), p.string("handle"), p.string("tagline"), p.double("avatarSeed").toLong(), p.string("avatarMode", "seed"), p.double("preset").toInt(), p.double("photoStamp").toLong())
+    return ProfileData(p.string("name"), p.string("handle"), p.string("tagline"), p.double("avatarSeed").toLong(), p.string("avatarMode", "seed"), p.double("preset").toInt(), p.double("photoStamp").toLong(), p.string("frame", "none"), p.string("fx", "none"))
 }
 
 @Composable

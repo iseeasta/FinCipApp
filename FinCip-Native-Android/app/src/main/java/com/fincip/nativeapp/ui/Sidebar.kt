@@ -8,6 +8,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -204,21 +205,29 @@ fun FinCipSidebar(
                 }
             }
             Box(Modifier.fillMaxWidth().height(1.dp).background(scheme.outlineVariant))
+            val fxOn = profile.fx != "none" && profile.fx.isNotBlank()
+            val fg = if (fxOn) Color.White else scheme.onSurface
+            Box(
+                Modifier.fillMaxWidth().padding(top = 10.dp).clip(RoundedCornerShape(20.dp))
+                    .background(if (fxOn) Brush.linearGradient(listOf(Color(0xFF2B2250), Color(0xFF5B3A8C))) else Brush.linearGradient(listOf(scheme.onSurface.copy(alpha = .07f), scheme.onSurface.copy(alpha = .07f))))
+            ) {
+            ProfileFx(profile.fx, Modifier.matchParentSize())
             Row(
-                Modifier.fillMaxWidth().padding(top = 10.dp).clip(RoundedCornerShape(20.dp)).background(scheme.onSurface.copy(alpha = .07f)).padding(6.dp),
+                Modifier.fillMaxWidth().padding(6.dp),
                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)
             ) {
                 Row(Modifier.weight(1f).clip(RoundedCornerShape(16.dp)).clickable(onClickLabel = "Open profile", onClick = onProfile).padding(2.dp), verticalAlignment = Alignment.CenterVertically) {
                     UserAvatar(profile, size = 38.dp)
                     Spacer(Modifier.width(8.dp))
                     Column(Modifier.weight(1f)) {
-                        Text(profile.name, fontWeight = FontWeight.Bold, fontSize = 14.sp, color = scheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        Text(profile.tagline.ifBlank { "FinCip member" }, fontSize = 11.sp, color = scheme.onSurface.copy(alpha = .6f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(profile.name, fontWeight = FontWeight.Bold, fontSize = 14.sp, color = fg, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(profile.tagline.ifBlank { "FinCip member" }, fontSize = 11.sp, color = fg.copy(alpha = .7f), maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                 }
                 IconTile(Icons.Default.Mic, "Voice entry", onVoice)
                 IconTile(if (dark) Icons.Default.LightMode else Icons.Default.DarkMode, if (dark) "Light mode" else "Dark mode", onTheme)
                 IconTile(Icons.Default.Settings, "Settings", onSettings)
+            }
             }
         }
     }

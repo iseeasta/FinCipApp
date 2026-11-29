@@ -216,7 +216,7 @@ private fun AboutPage() {
             Feature(Icons.Default.Notifications, "Sound & reminders", "Optional click sounds and haptics, plus local bill reminders.")
         ),
         "Private by design" to listOf(
-            Feature(Icons.Default.Lock, "Encrypted & locked", "Your data is sealed on this device with AES-256 and an Android Keystore key. Lock with a password, PIN, pattern, drawing, rhythm, emoji or orbs, or use fingerprint and face."),
+            Feature(Icons.Default.Lock, "Encrypted & locked", "Your data is sealed on this device with AES-256 and an Android Keystore key. Lock with a password, PIN, pattern, emoji code or a safe-style vault dial, or use fingerprint and face."),
             Feature(Icons.Default.VisibilityOff, "Privacy screen", "Hide amounts, and hide FinCip in the app switcher while blocking screenshots."),
             Feature(Icons.Default.Info, "Backups you control", "Encrypted backup and portable JSON export. Sync only if you choose to connect your own project.")
         )

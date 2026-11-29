@@ -52,7 +52,7 @@ object AppLock {
 
     fun removePassword(c: Context) = prefs(c).edit().remove("hash").remove("salt").remove("tpl").remove("type").putBoolean("enabled", false).putBoolean("bio", false).apply()
 
-    /** "password", "pin", "pattern", "draw", "rhythm", "emoji" or "orbs". */
+    /** "password", "pin", "pattern", "emoji" or "vault"; legacy "draw", "rhythm" and "orbs" still unlock. */
     fun lockType(c: Context): String = prefs(c).getString("type", "password") ?: "password"
     private fun fuzzy(type: String) = type == "draw" || type == "rhythm"
 

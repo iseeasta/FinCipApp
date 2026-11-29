@@ -166,6 +166,7 @@ fun DrawScope.drawGirl(look: Look, pose: Pose, cx: Float, groundY: Float, u: Flo
                     when (pose.prop) {
                         "book" -> { drawRoundRectSimple(handR + o(-20f, -34f), Size(40f * u, 30f * u), Color(0xFFFFFFFF), 5f * u); drawLine(Color(0xFFE9A3BD), handR + o(0f, -34f), handR + o(0f, -4f), strokeWidth = 2f * u); drawRect(PINK, handR + o(-20f, -6f), Size(40f * u, 4f * u)) }
                         "phone" -> drawRoundRectSimple(handR + o(-7f, -22f), Size(14f * u, 24f * u), Color(0xFFE3D4F7), 3f * u)
+                        "toast" -> { val bp = handR + o(-2f, -26f); drawRoundRectSimple(bp, Size(30f * u, 26f * u), Color(0xFFE9B872), 9f * u); drawRoundRectSimple(bp + o(3f, 3f), Size(24f * u, 20f * u), Color(0xFFFFE9B8), 7f * u); drawCircle(Color(0xFFFFE3D3), 5f * u, bp + o(30f, 6f)) }
                         "cup" -> { drawRoundRectSimple(handR + o(-8f, -16f), Size(16f * u, 18f * u), Color(0xFFFFFFFF), 4f * u); drawRect(PINK, handR + o(-8f, -9f), Size(16f * u, 5f * u)) }
                         "brush" -> line(handR, handR + o(10f, -22f), Color(0xFF7FD3E0), 4f)
                         "spoon" -> { line(handR, handR + o(14f, -24f), Color(0xFFC9B9A8), 3f); drawCircle(Color(0xFFC9B9A8), 5f * u, handR + o(14f, -24f)) }
@@ -184,6 +185,7 @@ fun DrawScope.drawGirl(look: Look, pose: Pose, cx: Float, groundY: Float, u: Flo
                     rotate(pose.headTilt, pivot = neck) {
                         val closed = pose.eyesClosed || blink
                         drawOval(SKIN, headC + o(-46f, -47f), Size(92f * u, 96f * u))
+                        drawOval(SKIN_SHADE.copy(alpha = .55f), headC + o(-22f, 38f), Size(44f * u, 10f * u))
                         drawOval(Color(0xFFFFB7B7).copy(alpha = .5f), headC + o(-37f, 12f), Size(18f * u, 11f * u))
                         drawOval(Color(0xFFFFB7B7).copy(alpha = .5f), headC + o(19f, 12f), Size(18f * u, 11f * u))
                         // eyes
@@ -197,7 +199,9 @@ fun DrawScope.drawGirl(look: Look, pose: Pose, cx: Float, groundY: Float, u: Flo
                                 drawOval(Color.White, ec + o(-12f, -15f), Size(24f * u, (if (surprised) 34f else 30f) * u))
                                 drawOval(IRIS, ec + o(-10.5f, -13f), Size(21f * u, (if (surprised) 31f else 27f) * u))
                                 drawOval(INK, ec + o(-6f, -8f), Size(12f * u, 17f * u))
+                                drawArc(Color(0xFFD99A8E).copy(alpha = .75f), 20f, 140f, false, ec + o(-8f, -6f), Size(17f * u, 19f * u), style = Stroke(3.4f * u, cap = StrokeCap.Round))
                                 drawCircle(Color.White, 3.8f * u, ec + o(-4f, -8f)); drawCircle(Color.White.copy(alpha = .85f), 1.9f * u, ec + o(4f, 4f))
+                                drawLine(INK, ec + o(side * 12f, -12f), ec + o(side * 18f, -17f), strokeWidth = 3f * u, cap = StrokeCap.Round)
                                 drawArc(INK, 195f, 150f, false, ec + o(-13f, -17f), Size(26f * u, 20f * u), style = Stroke(3.4f * u, cap = StrokeCap.Round))
                             }
                             val brow = if (pose.face == "sad") side * -4f else if (pose.face == "think") side * 2f else 0f

@@ -49,19 +49,24 @@ fun saveUserImage(context: Context, uri: Uri, banner: Boolean): Boolean = runCat
 fun rememberUserImage(context: Context, banner: Boolean, stamp: Long): ImageBitmap? =
     remember(stamp, banner) { runCatching { BitmapFactory.decodeFile(userImageFile(context, banner).path)?.asImageBitmap() }.getOrNull() }
 
-/** The user's avatar: their own photo, a preset character, or the generated face. */
+/** The user's avatar: their own photo, a preset character, or the generated face, inside their chosen frame. */
 @Composable
 fun UserAvatar(profile: ProfileData, size: Dp = 64.dp, modifier: Modifier = Modifier) {
+    AvatarFrame(profile.frame, size, modifier) { d -> RawAvatar(profile, d) }
+}
+
+@Composable
+private fun RawAvatar(profile: ProfileData, size: Dp) {
     val context = androidx.compose.ui.platform.LocalContext.current
     when (profile.avatarMode) {
         "photo" -> {
             val img = rememberUserImage(context, false, profile.photoStamp)
-            if (img != null) Image(img, null, modifier.size(size).clip(CircleShape), contentScale = ContentScale.Crop)
-            else ProfileAvatar(profile.seed, modifier, size)
+            if (img != null) Image(img, null, Modifier.size(size).clip(CircleShape), contentScale = ContentScale.Crop)
+            else ProfileAvatar(profile.seed, Modifier, size)
         }
-        "preset" -> Box(modifier.size(size).clip(CircleShape)) {
+        "preset" -> Box(Modifier.size(size).clip(CircleShape)) {
             PetCharacter(AvatarPresets[profile.preset.coerceIn(0, AvatarPresets.lastIndex)], PetMood.HAPPY, 6, diameter = size)
         }
-        else -> ProfileAvatar(profile.seed, modifier, size)
+        else -> ProfileAvatar(profile.seed, Modifier, size)
     }
 }
