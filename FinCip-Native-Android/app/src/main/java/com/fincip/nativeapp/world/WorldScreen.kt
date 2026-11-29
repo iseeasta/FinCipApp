@@ -27,6 +27,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -76,6 +81,8 @@ private class Sim(startRoom: String, startAct: Activity) {
     var speech = ""; var speechLeft = 0f
     var camX = startAct.anchorX; var zoom = 1f; var freeUntil = 0f
     var sc = 1f; var tx = 0f; var ty = 0f; var vw = 1f; var vh = 1f
+    // Cosmetic pet-style meters. They are a simulation of her day, not your finances.
+    var fed = .75f; var joy = .75f; var energy = .8f
 
     fun go(a: Activity, instant: Boolean) {
         act = a; react = ""; reactLeft = 0f
@@ -109,6 +116,10 @@ private class Sim(startRoom: String, startAct: Activity) {
         val want = if (outfit == "auto") Looks.autoFor(act.id, weather, room == "garden", hour, month, 0.0) else outfit
         if (want != lookId) { lookId = want; sparkle = 1.2f }
         if (sparkle > 0f) sparkle -= dt
+        val eating = act.pose == "eat" || act.pose == "cook"; val playing = act.id in setOf("tv", "phone", "dance", "exercise", "garden", "readLiving", "relax", "yoga")
+        fed = (fed - .004f * dt + (if (eating && mode == "do") .03f * dt else 0f)).coerceIn(0f, 1f)
+        joy = (joy - .004f * dt + (if (playing && mode == "do") .03f * dt else 0f)).coerceIn(0f, 1f)
+        energy = (energy - .003f * dt + (if (act.id == "sleep" && mode == "do") .04f * dt else if (act.id == "relax") .01f * dt else 0f) - (if (act.id == "exercise") .006f * dt else 0f)).coerceIn(0f, 1f)
         if (t > freeUntil) camX += (x - camX) * min(1f, dt * 3f)
     }
 
@@ -121,6 +132,7 @@ private class Sim(startRoom: String, startAct: Activity) {
 
 private val generic = listOf("Hi! I'm FinKip.", "Hehe, that tickles!", "Tiny steps still count. Even tiny savings.", "I'm just vibing in here.", "Want to see my other outfits?", "Today feels like a good day to check the budget.")
 
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 fun WorldScreen(workspace: JsonObject, onSave: (JsonObject.() -> Unit) -> Unit) {
     val ctx = LocalContext.current
@@ -142,6 +154,8 @@ fun WorldScreen(workspace: JsonObject, onSave: (JsonObject.() -> Unit) -> Unit) 
     var uiAct by remember { mutableStateOf(sim.act.label) }
     var uiSpeech by remember { mutableStateOf("") }
     var uiClock by remember { mutableStateOf("") }
+    var uiFed by remember { mutableFloatStateOf(sim.fed) }; var uiJoy by remember { mutableFloatStateOf(sim.joy) }; var uiEnergy by remember { mutableFloatStateOf(sim.energy) }
+    var panel by remember { mutableStateOf<String?>(null) }
     val layer = rememberGraphicsLayer()
 
     fun hour() = hourOf(timeMode)
@@ -162,6 +176,7 @@ fun WorldScreen(workspace: JsonObject, onSave: (JsonObject.() -> Unit) -> Unit) 
                     if (uiRoom != sim.room) uiRoom = sim.room
                     if (uiAct != sim.act.label) uiAct = sim.act.label
                     if (uiSpeech != sim.speech) uiSpeech = sim.speech
+                    if (abs(uiFed - sim.fed) > .01f) uiFed = sim.fed; if (abs(uiJoy - sim.joy) > .01f) uiJoy = sim.joy; if (abs(uiEnergy - sim.energy) > .01f) uiEnergy = sim.energy
                     clockT += dt
                     if (clockT > 5f || uiClock.isEmpty()) { clockT = 0f; val h = hour(); val w = weather(); uiClock = "%02d:%02d · %s".format(h.toInt(), ((h % 1.0) * 60).toInt(), when (w) { Weather.RAIN -> "rain"; Weather.SNOW -> "snow"; Weather.CLOUDY -> "cloudy"; else -> "clear" }) }
                 }
@@ -169,8 +184,8 @@ fun WorldScreen(workspace: JsonObject, onSave: (JsonObject.() -> Unit) -> Unit) 
         }
     }
 
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(top = com.fincip.nativeapp.ui.LocalNavTop.current)) {
-        Box(Modifier.fillMaxWidth().height(430.dp).clip(RoundedCornerShape(22.dp))) {
+    Box(Modifier.fillMaxSize()) {
+        Box(Modifier.fillMaxSize()) {
             Canvas(
                 Modifier.fillMaxSize()
                     .drawWithContent { layer.record { this@drawWithContent.drawContent() }; drawLayer(layer) }
@@ -218,17 +233,24 @@ fun WorldScreen(workspace: JsonObject, onSave: (JsonObject.() -> Unit) -> Unit) 
                 }
                 if (sim.fade > 0f) drawRect(Color(0xFFFFE3EC).copy(alpha = sim.fade), Offset.Zero, size)
             }
-            if (uiSpeech.isNotEmpty()) Box(Modifier.align(Alignment.TopCenter).padding(top = 12.dp, start = 56.dp, end = 56.dp).clip(RoundedCornerShape(16.dp)).background(Color.White.copy(alpha = .94f)).padding(horizontal = 14.dp, vertical = 8.dp)) {
-                Text(uiSpeech, color = Color(0xFF3B2A33), fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+            val bottomInset = com.fincip.nativeapp.ui.LocalNavInset.current
+            // ---- HUD: three meters, Talking-Tom style
+            Row(Modifier.align(Alignment.TopStart).padding(start = 12.dp, top = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Meter("🍔", uiFed, Color(0xFFFF9F43)); Meter("😊", uiJoy, Color(0xFFFF6B9D)); Meter("⚡", uiEnergy, Color(0xFF4DB8FF))
             }
-            Row(Modifier.align(Alignment.BottomStart).padding(10.dp).clip(RoundedCornerShape(12.dp)).background(Color.Black.copy(alpha = .38f)).padding(horizontal = 10.dp, vertical = 5.dp)) {
-                Text("$uiClock · $uiAct", color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+            if (uiSpeech.isNotEmpty()) Box(Modifier.align(Alignment.TopCenter).padding(top = 64.dp, start = 76.dp, end = 76.dp).clip(RoundedCornerShape(22.dp)).background(Color.White.copy(alpha = .96f)).padding(horizontal = 16.dp, vertical = 10.dp)) {
+                Text(uiSpeech, color = Color(0xFF3B2A33), fontSize = 14.sp, fontWeight = FontWeight.Bold, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
             }
-            Column(Modifier.align(Alignment.TopEnd).padding(10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                MiniBtn("＋") { sim.zoom = (sim.zoom * 1.25f).coerceAtMost(2.6f) }
-                MiniBtn("－") { sim.zoom = (sim.zoom / 1.25f).coerceAtLeast(1f) }
-                MiniBtn("◎") { sim.zoom = 1f; sim.freeUntil = 0f }
-                MiniBtn("📷") {
+            // ---- left: care actions
+            Column(Modifier.align(Alignment.CenterStart).padding(start = 10.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                RoundBtn("🍔", "Feed", false) { sim.go(Activities.of("snack"), false); sim.fed = (sim.fed + .3f).coerceAtMost(1f); sim.say("Yum! Thank you!") }
+                RoundBtn("🎮", "Play", false) { sim.go(Activities.of("dance"), false); sim.joy = (sim.joy + .3f).coerceAtMost(1f); sim.say("Wheee! Let's dance!") }
+                RoundBtn("🛌", "Sleep", false) { sim.go(Activities.of("sleep"), false); sim.say("Okay… night night…") }
+            }
+            // ---- right: menus
+            Column(Modifier.align(Alignment.CenterEnd).padding(end = 10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                listOf("rooms" to "🏠", "outfit" to "👗", "do" to "🎯", "sky" to "🌤", "day" to "📋").forEach { (id, icon) -> RoundBtn(icon, "", panel == id) { panel = if (panel == id) null else id } }
+                RoundBtn("📷", "", false) {
                     scope.launch {
                         runCatching {
                             val bmp: Bitmap = layer.toImageBitmap().asAndroidBitmap()
@@ -241,45 +263,62 @@ fun WorldScreen(workspace: JsonObject, onSave: (JsonObject.() -> Unit) -> Unit) 
                     }
                 }
             }
-        }
-        Row(Modifier.horizontalScroll(rememberScrollState()).padding(vertical = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            listOf("rooms" to "Rooms", "outfit" to "Outfit", "do" to "Activity", "sky" to "Sky", "day" to "Her day").forEach { (id, label) -> PopChip(label, tab == id, { tab = id }) }
-        }
-        when (tab) {
-            "rooms" -> Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Rooms.all.forEach { r -> PopChip("${r.emoji} ${r.title}", uiRoom == r.id, { if (r.id != sim.room) sim.go(Activities.defaultFor(r.id), true) }) }
-            }
-            "outfit" -> Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    PopChip("Auto", outfit == "auto", { outfit = "auto"; persist() })
-                    Looks.all.forEach { l -> PopChip(l.label, outfit == l.id, { outfit = l.id; persist() }) }
-                }
-                Text(if (outfit == "auto") "Auto: she changes by activity and weather (pyjamas to sleep, sporty to exercise, a coat in the cold)." else "Fixed outfit. Switch to Auto to let her choose.", fontSize = 12.sp, color = MaterialTheme.colorScheme.onBackground.copy(alpha = .65f))
-            }
-            "do" -> Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Activities.all.chunked(4).forEach { row -> Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) { row.forEach { a -> PopChip(a.label, uiAct == a.label, { sim.go(a, false) }) } } }
-            }
-            "sky" -> Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    listOf("auto" to "Real time", "morning" to "Morning", "noon" to "Noon", "evening" to "Evening", "night" to "Night").forEach { (id, l) -> PopChip(l, timeMode == id, { timeMode = id; persist() }) }
-                }
-                Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Weather.choices.forEach { (id, l) -> PopChip(l, weatherMode == id, { weatherMode = id; persist() }) }
-                }
-                Text("Real time follows your phone clock. Auto weather is a made-up daily pattern, not a real forecast.", fontSize = 12.sp, color = MaterialTheme.colorScheme.onBackground.copy(alpha = .65f))
-            }
-            else -> Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Routine.outline.forEach { (t, d) -> Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) { Text(t, fontWeight = FontWeight.Black, fontSize = 13.sp, modifier = Modifier.padding(end = 4.dp)); Text(d, fontSize = 13.sp) } }
-                Text("Right now: $uiAct", fontWeight = FontWeight.Bold, fontSize = 13.sp, modifier = Modifier.padding(top = 4.dp))
+            Row(Modifier.align(Alignment.BottomCenter).padding(bottom = 10.dp + bottomInset).clip(RoundedCornerShape(50)).background(Color.Black.copy(alpha = .4f)).padding(horizontal = 14.dp, vertical = 6.dp)) {
+                Text("$uiClock · $uiAct", color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold)
             }
         }
-        Text("Tap her or the furniture. Drag to pan, pinch or double-tap to zoom.", fontSize = 11.sp, color = MaterialTheme.colorScheme.onBackground.copy(alpha = .5f), modifier = Modifier.padding(top = 12.dp, bottom = 24.dp + com.fincip.nativeapp.ui.LocalNavInset.current))
+        // ---- bottom sheet for rooms / outfit / activity / sky / her day
+        if (panel != null) {
+            Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = .22f)).pointerInput(Unit) { detectTapGestures { panel = null } })
+            Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth().clip(RoundedCornerShape(topStart = 30.dp, topEnd = 30.dp)).background(MaterialTheme.colorScheme.surface.copy(alpha = .97f)).pointerInput(Unit) { detectTapGestures { } }
+                .padding(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 16.dp + com.fincip.nativeapp.ui.LocalNavInset.current), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Box(Modifier.align(Alignment.CenterHorizontally).width(44.dp).height(5.dp).clip(CircleShape).background(MaterialTheme.colorScheme.onSurface.copy(alpha = .15f)))
+                Text(when (panel) { "rooms" -> "Rooms"; "outfit" -> "Outfit"; "do" -> "What should she do?"; "sky" -> "Sky"; else -> "Her day" }, fontWeight = FontWeight.Black, fontSize = 18.sp)
+                when (panel) {
+                    "rooms" -> androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Rooms.all.forEach { r -> PopChip("${r.emoji} ${r.title}", uiRoom == r.id, { if (r.id != sim.room) sim.go(Activities.defaultFor(r.id), true); panel = null }) }
+                    }
+                    "outfit" -> Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            PopChip("Auto", outfit == "auto", { outfit = "auto"; persist() })
+                            Looks.all.forEach { l -> PopChip(l.label, outfit == l.id, { outfit = l.id; persist() }) }
+                        }
+                        Text(if (outfit == "auto") "Auto: she changes by activity and weather (pyjamas to sleep, sporty to exercise, a coat in the cold)." else "Fixed outfit. Switch to Auto to let her choose.", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurface.copy(alpha = .65f))
+                    }
+                    "do" -> androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Activities.all.forEach { a -> PopChip(a.label, uiAct == a.label, { sim.go(a, false); panel = null }) }
+                    }
+                    "sky" -> Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            listOf("auto" to "Real time", "morning" to "Morning", "noon" to "Noon", "evening" to "Evening", "night" to "Night").forEach { (id, l) -> PopChip(l, timeMode == id, { timeMode = id; persist() }) }
+                        }
+                        androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Weather.choices.forEach { (id, l) -> PopChip(l, weatherMode == id, { weatherMode = id; persist() }) }
+                        }
+                        Text("Real time follows your phone clock. Auto weather is a made-up daily pattern, not a real forecast.", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurface.copy(alpha = .65f))
+                    }
+                    else -> Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Routine.outline.forEach { (t, d) -> Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) { Text(t, fontWeight = FontWeight.Black, fontSize = 13.sp, modifier = Modifier.padding(end = 4.dp)); Text(d, fontSize = 13.sp) } }
+                        Text("Right now: $uiAct", fontWeight = FontWeight.Bold, fontSize = 13.sp, modifier = Modifier.padding(top = 4.dp))
+                    }
+                }
+            }
+        }
     }
 }
 
 @Composable
-private fun MiniBtn(label: String, onClick: () -> Unit) {
-    Box(Modifier.height(34.dp).clip(RoundedCornerShape(12.dp)).background(Color.White.copy(alpha = .85f)).clickable(onClick = onClick).padding(horizontal = 11.dp), contentAlignment = Alignment.Center) {
-        Text(label, fontSize = 14.sp, fontWeight = FontWeight.Black, color = Color(0xFF3B2A33))
+private fun Meter(icon: String, value: Float, color: Color) {
+    Row(Modifier.clip(RoundedCornerShape(50)).background(Color.White.copy(alpha = .9f)).padding(start = 8.dp, end = 10.dp, top = 5.dp, bottom = 5.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        Text(icon, fontSize = 14.sp)
+        Box(Modifier.width(44.dp).height(8.dp).clip(CircleShape).background(Color(0x1F000000))) { Box(Modifier.fillMaxHeight().width((44f * value.coerceIn(.04f, 1f)).dp).clip(CircleShape).background(if (value < .25f) Color(0xFFE5484D) else color)) }
+    }
+}
+
+@Composable
+private fun RoundBtn(icon: String, label: String, on: Boolean, onClick: () -> Unit) {
+    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        Box(Modifier.size(52.dp).clip(CircleShape).background(if (on) Color(0xFFFF6B9D) else Color.White.copy(alpha = .92f)).clickable(onClick = onClick), contentAlignment = Alignment.Center) { Text(icon, fontSize = 24.sp) }
+        if (label.isNotEmpty()) Text(label, fontSize = 11.sp, fontWeight = FontWeight.Black, color = Color.White, modifier = Modifier.padding(top = 2.dp))
     }
 }

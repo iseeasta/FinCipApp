@@ -40,6 +40,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.fincip.nativeapp.data.objectOrEmpty
 import com.fincip.nativeapp.data.string
+import com.fincip.nativeapp.data.Signature
 import com.fincip.nativeapp.data.Social
 import com.google.gson.JsonObject
 import kotlin.math.PI
