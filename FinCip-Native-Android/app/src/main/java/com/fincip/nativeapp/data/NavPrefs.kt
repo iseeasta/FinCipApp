@@ -88,7 +88,7 @@ object NavDests {
     val dockTabs = listOf("Home", "Money", "Plan", "More")
     fun tabPages(tab: String): List<NavPage> = if (tab == "More") pagesIn("Explore") + pagesIn("You") else pagesIn(tab)
     fun dockTabOf(page: String): String = groupOf(page).let { if (it == "Explore" || it == "You") "More" else it }
-    val quick = listOf("overview", "transactions", "budgets", "world")
+    val quick = listOf("overview", "transactions", "budgets", "goals")
 
     fun title(id: String) = all.firstOrNull { it.id == id.substringBefore(":") }?.title ?: "FinCip"
     fun groupOf(page: String): String = all.firstOrNull { it.id == page.substringBefore(":") }?.group

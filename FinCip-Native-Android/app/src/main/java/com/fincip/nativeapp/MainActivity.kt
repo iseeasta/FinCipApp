@@ -890,8 +890,7 @@ private fun FinCipApp(store: FinanceStore, securePrefs: SecurePrefs) {
                         "forecast" -> ForecastScreen(workspace, privacy)
                         "insights" -> InsightsScreen(workspace, month, privacy)
                         "achievements" -> com.fincip.nativeapp.ui.AchievementsScreen(workspace, petProgress(workspace).level, petProgress(workspace).xp)
-                        "social" -> com.fincip.nativeapp.ui.SocialScreen(workspace, session, petProgress(workspace).level, { block -> updateWorkspace { root -> root.block() } }, { page = "household" })
-                        "world" -> com.fincip.nativeapp.world.WorldScreen(workspace) { block -> updateWorkspace { root -> val w = root.objectOrEmpty("world"); w.block(); root.add("world", w) } }
+                        "social" -> com.fincip.nativeapp.ui.SocialScreen(workspace, petProgress(workspace).level) { block -> updateWorkspace { root -> root.block() } }
                         "rules" -> RulesScreen(workspace, { openForm("rule") }, {
                             updateWorkspace { root ->
                                 val rules = root.arrayOrEmpty("smartRules").objects()

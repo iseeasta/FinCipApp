@@ -90,4 +90,26 @@ object Social {
         val tok = t.removePrefix(QR_PREFIX)
         return if (tok.length in 16..64 && tok.all { it.isLetterOrDigit() }) tok else null
     }
+
+    // ---- contact-card QR: everything is inside the code, no server needed
+    data class Card(val name: String, val handle: String, val seed: Long, val mode: String, val preset: Int, val frame: String, val level: Int) {
+        val id get() = handle.ifBlank { name }.lowercase() + "#" + seed
+    }
+    private const val CARD_PREFIX = "fincip://card/"
+    fun cardPayload(c: Card): String {
+        val o = com.google.gson.JsonObject().apply {
+            addProperty("n", c.name.take(40)); addProperty("h", c.handle.take(24)); addProperty("s", c.seed); addProperty("m", c.mode)
+            addProperty("p", c.preset); addProperty("f", c.frame); addProperty("l", c.level)
+        }
+        return CARD_PREFIX + java.util.Base64.getUrlEncoder().withoutPadding().encodeToString(o.toString().toByteArray(Charsets.UTF_8))
+    }
+    fun parseCard(text: String?): Card? = runCatching {
+        val t = text?.trim() ?: return null
+        if (!t.startsWith(CARD_PREFIX)) return null
+        val json = String(java.util.Base64.getUrlDecoder().decode(t.removePrefix(CARD_PREFIX)), Charsets.UTF_8)
+        val o = com.google.gson.JsonParser.parseString(json).asJsonObject
+        val name = o.get("n").asString.trim()
+        if (name.isEmpty()) return null
+        Card(name, o.get("h")?.asString ?: "", o.get("s")?.asLong ?: 0L, o.get("m")?.asString ?: "seed", o.get("p")?.asInt ?: 0, o.get("f")?.asString ?: "none", (o.get("l")?.asInt ?: 1).coerceAtLeast(1))
+    }.getOrNull()
 }
