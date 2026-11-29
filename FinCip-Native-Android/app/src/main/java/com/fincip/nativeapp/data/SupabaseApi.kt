@@ -45,6 +45,20 @@ class SupabaseApi(private val baseUrl: String, private val anonKey: String) {
         return Session(user.string("id"), response.string("access_token"), response.string("refresh_token"))
     }
 
+    /** Needs "Allow anonymous sign-ins" enabled in the Supabase dashboard. Creates a fresh account with no email. */
+    fun signUpAnonymous(): Session {
+        val response = JsonParser.parseString(request("/auth/v1/signup", "POST", body = "{}")).asJsonObject
+        val user = response.getAsJsonObject("user") ?: throw IllegalStateException("Supabase did not return a user.")
+        return Session(user.string("id"), response.string("access_token"), response.string("refresh_token"))
+    }
+
+    fun refresh(refreshToken: String): Session {
+        val body = JsonObject().apply { addProperty("refresh_token", refreshToken) }
+        val response = JsonParser.parseString(request("/auth/v1/token?grant_type=refresh_token", "POST", body = body.toString())).asJsonObject
+        val user = response.getAsJsonObject("user") ?: throw IllegalStateException("Supabase did not return a user.")
+        return Session(user.string("id"), response.string("access_token"), response.string("refresh_token"))
+    }
+
     fun pushWorkspace(session: Session, payload: JsonObject) {
         val row = JsonObject().apply {
             addProperty("user_id", session.userId)

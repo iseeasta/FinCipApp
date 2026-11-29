@@ -21,12 +21,9 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -37,12 +34,45 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.fincip.nativeapp.data.Signature
 import com.fincip.nativeapp.data.Social
+import com.fincip.nativeapp.data.SocialAuth
+import com.fincip.nativeapp.data.SupabaseApi
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.rememberCoroutineScope
 import com.fincip.nativeapp.data.objectOrEmpty
 import com.fincip.nativeapp.data.string
 import com.fincip.nativeapp.data.arrayOrEmpty
 import com.fincip.nativeapp.data.objects
 import com.fincip.nativeapp.data.double
 import com.google.gson.JsonObject
+
+data class SProfile(val id: String, val handle: String, val name: String, val seed: Long, val mode: String, val preset: Int, val frame: String, val level: Int)
+data class SPost(val id: String, val userId: String, val body: String, val at: String)
+data class Online(val s: SupabaseApi.Session, val token: String, val me: SProfile, val others: List<SProfile>, val following: Set<String>, val followers: Set<String>, val posts: List<SPost>, val postsN: Int)
+
+private fun parseProfile(o: JsonObject): SProfile {
+    val av = o.objectOrEmpty("avatar")
+    return SProfile(o.string("user_id"), o.string("handle"), o.string("display_name"), av.double("seed").toLong(), av.string("mode", "seed"), av.double("preset").toInt(), av.string("frame", "none"), o.double("level").toInt().coerceAtLeast(1))
+}
+
+/** Silent sign-in, pushes my public card, then reads everything I'm allowed to see. */
+suspend fun loadOnline(context: Context, me: com.fincip.nativeapp.ui.ProfileData, level: Int): Online {
+    val s = SocialAuth.session(context)
+    return withContext(Dispatchers.IO) {
+        val api = SocialAuth.api()
+        val avatar = JsonObject().apply { addProperty("mode", if (me.avatarMode == "photo") "seed" else me.avatarMode); addProperty("seed", me.seed); addProperty("preset", me.preset); addProperty("frame", me.frame) }
+        val token = api.ensureSocial(s, me.handle.ifBlank { me.name }, me.name.ifBlank { "FinCip user" }, avatar, level, JsonObject())
+        val profiles = api.socialProfiles(s).map { parseProfile(it) }
+        val edges = api.followEdges(s)
+        val following = edges.filter { it.string("follower") == s.userId }.map { it.string("followee") }.toSet()
+        val followers = edges.filter { it.string("followee") == s.userId }.map { it.string("follower") }.toSet()
+        val mine = profiles.firstOrNull { it.id == s.userId } ?: SProfile(s.userId, "", me.name, me.seed, "seed", 0, me.frame, level)
+        Online(s, token, mine, profiles.filter { it.id != s.userId }, following, followers, api.posts(s).map { SPost(it.string("id"), it.string("user_id"), it.string("body"), it.string("created_at")) }, api.socialSummary(s).double("posts").toInt())
+    }
+}
 
 fun startQrScan(context: Context, onResult: (String?) -> Unit) {
     runCatching {
@@ -61,12 +91,32 @@ fun SocialScreen(workspace: JsonObject, level: Int, onLocal: (JsonObject.() -> U
     val style = QrStyle.fromJson(if (social.has("qr") && social.get("qr").isJsonObject) social.getAsJsonObject("qr") else null)
     var msg by remember { mutableStateOf<String?>(null) }
     var manual by remember { mutableStateOf("") }
+    val scope = rememberCoroutineScope()
+    var online by remember { mutableStateOf<Online?>(null) }
+    var busy by remember { mutableStateOf(false) }
+    var reload by remember { mutableIntStateOf(0) }
+    var tab by remember { mutableIntStateOf(0) }
+    var draft by remember { mutableStateOf("") }
     val me = com.fincip.nativeapp.profileOf(workspace)
     val card = Social.Card(me.name.ifBlank { "FinCip user" }, me.handle, me.seed, if (me.avatarMode == "photo") "seed" else me.avatarMode, me.preset, me.frame, level)
-    val payload = Social.cardPayload(card)
+    LaunchedEffect(reload, me.name, me.handle, me.seed, me.frame, me.preset, level) {
+        if (!SocialAuth.configured) return@LaunchedEffect
+        busy = true
+        runCatching { loadOnline(context, me, level) }.onSuccess { online = it }.onFailure { msg = "Online friends unavailable right now (${it.message?.take(90)}). Saved friends still work." }
+        busy = false
+    }
+    fun act(block: suspend () -> String?) { scope.launch { busy = true; val r = runCatching { block() }.getOrElse { it.message }; if (r != null) msg = r; busy = false; reload++ } }
+    val payload = online?.let { Social.qrPayload(it.token) } ?: Social.cardPayload(card)
     val friends = social.arrayOrEmpty("friends").objects()
 
     fun add(raw: String?) {
+        val tok = Social.parseQr(raw)
+        if (tok != null) {
+            val o = online
+            if (o == null) { msg = "That's an online code and this phone isn't connected right now. Try again in a moment."; return }
+            act { withContext(Dispatchers.IO) { SocialAuth.api().followByQr(o.s, tok) }.let { "Now following ${it.string("name").ifBlank { "them" }}. Ask them to scan yours so they can follow you back." } }
+            return
+        }
         val c = Social.parseCard(raw)
         if (c == null) { msg = "That isn't a FinCip QR."; return }
         if (c.id == card.id) { msg = "That's your own code."; return }
@@ -98,7 +148,7 @@ fun SocialScreen(workspace: JsonObject, level: Int, onLocal: (JsonObject.() -> U
                 if (card.handle.isNotBlank()) Text("@" + card.handle, fontSize = 13.sp, color = s.onSurface.copy(alpha = .6f))
                 Spacer(Modifier.height(12.dp))
                 QrView(payload, style, 230.dp)
-                Text("Let a friend scan this with FinCip", fontSize = 12.sp, color = s.onSurface.copy(alpha = .6f), modifier = Modifier.padding(top = 8.dp))
+                Text(if (online != null) "Anyone who scans this follows you. Scan theirs to follow back." else "Let a friend scan this with FinCip", fontSize = 12.sp, color = s.onSurface.copy(alpha = .6f), modifier = Modifier.padding(top = 8.dp))
             }
             Spacer(Modifier.height(12.dp))
             Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -110,6 +160,7 @@ fun SocialScreen(workspace: JsonObject, level: Int, onLocal: (JsonObject.() -> U
                 Chip("Logo", style.badge) { tap(); onLocal { saveStyle(style.copy(badge = !style.badge)) } }
             }
             Spacer(Modifier.height(10.dp))
+            if (online != null) { NeoOutlineButton("New code (old one stops working)", { act { withContext(Dispatchers.IO) { SocialAuth.api().rotateQr(online!!.s) }; "Your old code no longer works." } }, Modifier.fillMaxWidth()); Spacer(Modifier.height(8.dp)) }
             NeoOutlineButton("Save QR image", { msg = saveQrToGallery(context, payload, style) }, Modifier.fillMaxWidth())
         }
 
@@ -122,7 +173,48 @@ fun SocialScreen(workspace: JsonObject, level: Int, onLocal: (JsonObject.() -> U
             NeoOutlineButton("Add with code", { add(manual); manual = "" }, Modifier.fillMaxWidth())
         }
 
-        Text("FRIENDS · ${friends.size}", fontSize = 11.sp, fontWeight = FontWeight.Black, letterSpacing = 1.2.sp, color = s.onSurface.copy(alpha = .5f))
+        val d = online
+        if (d != null) {
+            NeoCard {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) { Stat("Posts", d.postsN.toString()); Stat("Followers", d.followers.size.toString()); Stat("Following", d.following.size.toString()) }
+                if (busy) Text("Syncing…", Modifier.padding(top = 8.dp), fontSize = 12.sp, color = s.onSurface.copy(alpha = .5f))
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { listOf("Feed", "Followers", "Following").forEachIndexed { i, t -> Chip(t, tab == i) { tap(); tab = i } } }
+            if (tab == 0) {
+                NeoCard {
+                    PopField(value = draft, onValueChange = { draft = it.take(500) }, modifier = Modifier.fillMaxWidth(), label = { Text("Share a win with people who follow you") })
+                    Spacer(Modifier.height(8.dp))
+                    NeoButton("Post", Modifier.fillMaxWidth(), onClick = { val b = draft; draft = ""; act { withContext(Dispatchers.IO) { SocialAuth.api().createPost(d.s, b) }; null } }, enabled = draft.isNotBlank())
+                }
+                if (d.posts.isEmpty()) Text("No posts yet. You see your own posts and posts from people you follow.", fontSize = 13.sp, color = s.onSurface.copy(alpha = .6f))
+                d.posts.forEach { p ->
+                    val who = if (p.userId == d.s.userId) d.me else d.others.firstOrNull { it.id == p.userId }
+                    NeoCard {
+                        Text((who?.name ?: "Someone") + (who?.handle?.takeIf { it.isNotBlank() }?.let { "  @$it" } ?: ""), fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                        Text(p.body, Modifier.padding(top = 4.dp))
+                        Row(Modifier.padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Text(p.at.take(10), fontSize = 11.sp, color = s.onSurface.copy(alpha = .5f), modifier = Modifier.weight(1f))
+                            if (p.userId == d.s.userId) Text("Delete", Modifier.clickable { act { withContext(Dispatchers.IO) { SocialAuth.api().deletePost(d.s, p.id) }; null } }, fontSize = 12.sp, fontWeight = FontWeight.Bold, color = s.error)
+                        }
+                    }
+                }
+            } else {
+                val ids = if (tab == 1) d.followers else d.following
+                val list = d.others.filter { it.id in ids }
+                if (list.isEmpty()) Text(if (tab == 1) "Nobody follows you yet. They follow you by scanning your QR." else "You're not following anyone yet. Scan a friend's QR.", fontSize = 13.sp, color = s.onSurface.copy(alpha = .6f))
+                list.forEach { p ->
+                    NeoCard {
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                            UserAvatar(ProfileData(p.name, p.handle, "", p.seed, p.mode, p.preset, 0L, p.frame, "none"), size = 48.dp)
+                            Column(Modifier.weight(1f)) { Text(p.name, fontWeight = FontWeight.Bold); Text("@${p.handle} · Lv ${p.level}" + if (p.id in d.following && p.id in d.followers) " · friends" else "", fontSize = 12.sp, color = s.onSurface.copy(alpha = .6f)) }
+                            if (p.id in d.following) Text("Unfollow", Modifier.clickable { act { withContext(Dispatchers.IO) { SocialAuth.api().unfollow(d.s, p.id) }; null } }, fontSize = 12.sp, fontWeight = FontWeight.Bold, color = s.error)
+                        }
+                    }
+                }
+            }
+        }
+
+        Text("SAVED FRIENDS · ${friends.size}", fontSize = 11.sp, fontWeight = FontWeight.Black, letterSpacing = 1.2.sp, color = s.onSurface.copy(alpha = .5f))
         if (friends.isEmpty()) Text("No friends yet. Scan someone's QR and they show up here.", fontSize = 13.sp, color = s.onSurface.copy(alpha = .6f))
         friends.forEach { f ->
             NeoCard {
@@ -136,7 +228,7 @@ fun SocialScreen(workspace: JsonObject, level: Int, onLocal: (JsonObject.() -> U
                 }
             }
         }
-        Text("Friends are saved on this phone from their QR. Nothing is uploaded.", fontSize = 11.sp, color = s.onSurface.copy(alpha = .45f))
+        Text(if (online != null) "Followers, posts and your public card live on the FinCip server. Only people connected to you can see your profile. Saved friends stay on this phone." else "Saved friends stay on this phone. Nothing is uploaded.", fontSize = 11.sp, color = s.onSurface.copy(alpha = .45f))
     }
 }
 

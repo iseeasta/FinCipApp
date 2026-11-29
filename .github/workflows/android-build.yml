@@ -46,6 +46,8 @@ jobs:
         env:
           SUPPORT_UPI_ID: ${{ secrets.SUPPORT_UPI_ID }}
           SUPPORT_PAYEE_NAME: ${{ secrets.SUPPORT_PAYEE_NAME }}
+          SOCIAL_SUPABASE_URL: ${{ secrets.SOCIAL_SUPABASE_URL }}
+          SOCIAL_SUPABASE_ANON_KEY: ${{ secrets.SOCIAL_SUPABASE_ANON_KEY }}
         run: |
           chmod +x ./gradlew
           ./gradlew --no-daemon assembleDebug

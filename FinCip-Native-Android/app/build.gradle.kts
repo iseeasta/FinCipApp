@@ -18,6 +18,9 @@ android {
         // (GitHub Actions secrets SUPPORT_UPI_ID / SUPPORT_PAYEE_NAME) or as gradle properties. Empty = feature shows "not set up".
         fun cfg(name: String) = (System.getenv(name) ?: (project.findProperty(name) as String?) ?: "").trim().replace("\\", "").replace("\"", "")
         buildConfigField("String", "SUPPORT_UPI_ID", "\"" + cfg("SUPPORT_UPI_ID") + "\"")
+        // Social backend (your Supabase project). The anon key is public by design; security comes from the SQL policies.
+        buildConfigField("String", "SOCIAL_URL", "\"" + cfg("SOCIAL_SUPABASE_URL") + "\"")
+        buildConfigField("String", "SOCIAL_ANON_KEY", "\"" + cfg("SOCIAL_SUPABASE_ANON_KEY") + "\"")
         buildConfigField("String", "SUPPORT_PAYEE_NAME", "\"" + cfg("SUPPORT_PAYEE_NAME") + "\"")
     }
 
