@@ -213,7 +213,7 @@ fun ProfileFx(fx: String, modifier: Modifier = Modifier) {
                     val prog = ((t * sp) + rnd(i, 2)) % 1f
                     val y = if (fx == "hearts") h * (1.1f - prog * 1.2f) else h * (prog * 1.2f - .1f)
                     val x = (rnd(i, 1) + .04f * sin(((t * 4 + i) * 2 * PI).toFloat())) * w
-                    paint.textSize = u * (.09f + .09f * rnd(i, 4))
+                    paint.textSize = u * (.05f + .05f * rnd(i, 4))
                     paint.alpha = (200 * (1f - kotlin.math.abs(prog - .5f) * 1.2f).coerceIn(.2f, 1f)).toInt()
                     drawContext.canvas.nativeCanvas.drawText(glyphs[i % glyphs.size], x, y, paint)
                 }

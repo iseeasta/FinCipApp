@@ -125,7 +125,6 @@ fun pageIcon(id: String): ImageVector = when (id) {
     "insights" -> Icons.Default.Insights
     "world" -> Icons.Default.Face
     "social" -> Icons.Default.QrCode2
-    "universe" -> Icons.Default.Public
     "rules" -> Icons.Default.Bolt
     "receipts" -> Icons.Default.ReceiptLong
     "household" -> Icons.Default.Groups

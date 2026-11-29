@@ -825,7 +825,7 @@ private fun FinCipApp(store: FinanceStore, securePrefs: SecurePrefs) {
                         if (navPrefs.isDefaultDrawer) FinCipMark(Modifier.clip(RoundedCornerShape(10.dp)).clickable(onClickLabel = "Show sidebar") { toggleSidebar() }, size = 34.dp)
                         else FinCipMark(Modifier.clip(RoundedCornerShape(10.dp)), size = 34.dp)
                         Column(Modifier.weight(1f).padding(start = 4.dp)) {
-                            Text(when (page.substringBefore(":")) { "profile" -> "Profile"; "settings" -> "Settings"; "security" -> "Privacy & security"; "customize" -> "Customization"; "achievements" -> "Achievements"; else -> null } ?: (NAV_PAGES.firstOrNull { it.id == page }?.title ?: "FinCip"), fontWeight = FontWeight.Black, fontSize = 22.sp, letterSpacing = (-0.5).sp, maxLines = 1)
+                            Text(when (page.substringBefore(":")) { "profile" -> "Profile"; "settings" -> "Settings"; "security" -> "Privacy & security"; "customize" -> "Customization"; "achievements" -> "Achievements"; "social" -> "Friends & QR"; else -> null } ?: (NAV_PAGES.firstOrNull { it.id == page }?.title ?: "FinCip"), fontWeight = FontWeight.Black, fontSize = 22.sp, letterSpacing = (-0.5).sp, maxLines = 1)
                             Text(LocalDate.now().format(DateTimeFormatter.ofPattern("EEE, d MMM", Locale.ENGLISH)).uppercase(), style = MaterialTheme.typography.labelSmall, letterSpacing = 1.2.sp, color = MaterialTheme.colorScheme.onBackground.copy(alpha = .6f), maxLines = 1)
                         }
                         if (!navPrefs.isDefaultDrawer) IconButton(modifier = Modifier.size(42.dp).background(MaterialTheme.colorScheme.surface, CircleShape), onClick = { startVoice() }) { Icon(androidx.compose.material.icons.Icons.Default.Mic, contentDescription = "Voice entry", modifier = Modifier.size(20.dp)) }
@@ -890,8 +890,7 @@ private fun FinCipApp(store: FinanceStore, securePrefs: SecurePrefs) {
                         "forecast" -> ForecastScreen(workspace, privacy)
                         "insights" -> InsightsScreen(workspace, month, privacy)
                         "achievements" -> com.fincip.nativeapp.ui.AchievementsScreen(workspace, petProgress(workspace).level, petProgress(workspace).xp)
-                        "social" -> com.fincip.nativeapp.ui.SocialScreen(workspace, session, petProgress(workspace).level, { block -> updateWorkspace { root -> root.block() } }, { page = "household" }, { page = "universe" })
-                        "universe" -> com.fincip.nativeapp.ui.UniverseScreen(workspace, session, petProgress(workspace).level) { page = "social" }
+                        "social" -> com.fincip.nativeapp.ui.SocialScreen(workspace, session, petProgress(workspace).level, { block -> updateWorkspace { root -> root.block() } }, { page = "household" })
                         "world" -> com.fincip.nativeapp.world.WorldScreen(workspace) { block -> updateWorkspace { root -> val w = root.objectOrEmpty("world"); w.block(); root.add("world", w) } }
                         "rules" -> RulesScreen(workspace, { openForm("rule") }, {
                             updateWorkspace { root ->

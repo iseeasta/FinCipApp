@@ -14,6 +14,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.material.icons.filled.QrCode2
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -557,16 +559,17 @@ private fun StatTileP(value: String, label: String, modifier: Modifier) {
 }
 
 @Composable
-private fun HeroCover(p: com.fincip.nativeapp.ui.ProfileData, raw: JsonObject, centered: Boolean, level: Int, entries: Int, streak: Int, joined: String?, onEdit: () -> Unit) {
+private fun HeroCover(p: com.fincip.nativeapp.ui.ProfileData, raw: JsonObject, centered: Boolean, level: Int, entries: Int, streak: Int, joined: String?, onEdit: () -> Unit, onQr: () -> Unit) {
     val context = LocalContext.current
     val img = if (raw.string("bannerMode") == "photo") com.fincip.nativeapp.ui.rememberUserImage(context, true, raw.double("bannerStamp").toLong()) else null
     val glass = Color.White.copy(alpha = .16f)
-    Box(Modifier.fillMaxWidth().height(430.dp).clip(RoundedCornerShape(32.dp))) {
+    Box(Modifier.fillMaxWidth().heightIn(min = 440.dp).clip(RoundedCornerShape(32.dp))) {
         if (img != null) androidx.compose.foundation.Image(img, null, Modifier.matchParentSize(), contentScale = androidx.compose.ui.layout.ContentScale.Crop)
         else Box(Modifier.matchParentSize().background(Brush.linearGradient(Banners[raw.double("banner").toInt().coerceIn(0, Banners.lastIndex)])))
         com.fincip.nativeapp.ui.ProfileFx(raw.string("fx", "none"), Modifier.matchParentSize())
         Box(Modifier.matchParentSize().background(Brush.verticalGradient(0f to Color.Transparent, .45f to Color.Black.copy(alpha = .15f), 1f to Color.Black.copy(alpha = .82f))))
-        Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp), horizontalAlignment = if (centered) Alignment.CenterHorizontally else Alignment.Start) {
+        QrChip(Modifier.align(Alignment.TopStart).padding(14.dp), onQr)
+        Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(start = 18.dp, end = 18.dp, bottom = 18.dp, top = 64.dp), verticalArrangement = Arrangement.spacedBy(12.dp), horizontalAlignment = if (centered) Alignment.CenterHorizontally else Alignment.Start) {
             Box(Modifier.background(Color.White.copy(alpha = .9f), CircleShape).padding(4.dp)) { com.fincip.nativeapp.ui.UserAvatar(p, size = if (centered) 92.dp else 76.dp) }
             Column(horizontalAlignment = if (centered) Alignment.CenterHorizontally else Alignment.Start) {
                 Text(p.name, fontWeight = FontWeight.Black, fontSize = 28.sp, color = Color.White, letterSpacing = (-0.6).sp, maxLines = 1)
@@ -612,7 +615,7 @@ private fun ProfilePage(workspace: JsonObject, onProfileChange: (JsonObject.() -
     // ── Identity
     val heroLayout = raw.string("heroLayout", "classic")
     var studio by remember { mutableStateOf(false) }
-    if (heroLayout != "classic") HeroCover(p, raw, heroLayout == "centered", prog.level, txs.size, entryStreak(workspace), joinedShort, onEdit = { tap(); editing = true })
+    if (heroLayout != "classic") HeroCover(p, raw, heroLayout == "centered", prog.level, txs.size, entryStreak(workspace), joinedShort, onEdit = { tap(); editing = true }, onQr = { tap(); onNavigate("social") })
     else
     Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(30.dp)).background(scheme.surface)) {
         Box(Modifier.fillMaxWidth()) {
@@ -620,6 +623,7 @@ private fun ProfilePage(workspace: JsonObject, onProfileChange: (JsonObject.() -
             if (bannerImg != null) androidx.compose.foundation.Image(bannerImg, null, Modifier.fillMaxWidth().height(132.dp), contentScale = androidx.compose.ui.layout.ContentScale.Crop)
             else Box(Modifier.fillMaxWidth().height(132.dp).background(Brush.linearGradient(Banners[raw.double("banner").toInt().coerceIn(0, Banners.lastIndex)])))
             com.fincip.nativeapp.ui.ProfileFx(raw.string("fx", "none"), Modifier.fillMaxWidth().height(132.dp))
+            QrChip(Modifier.align(Alignment.TopStart).padding(12.dp)) { tap(); onNavigate("social") }
             Box(Modifier.align(Alignment.BottomStart).offset(x = 20.dp, y = 46.dp).background(scheme.surface, CircleShape).padding(5.dp)) { com.fincip.nativeapp.ui.UserAvatar(p, size = 92.dp) }
         }
         Spacer(Modifier.height(54.dp))
@@ -721,4 +725,12 @@ private fun ProfilePage(workspace: JsonObject, onProfileChange: (JsonObject.() -
         if (nextAcc != null) Text("Next unlock: ${nextAcc.first} at level ${nextAcc.second}", Modifier.padding(top = 8.dp), fontSize = 12.sp, color = scheme.onSurface.copy(alpha = .55f))
     }
 
+}
+
+/** Small QR button on the profile: opens your QR code and the scanner. */
+@Composable
+private fun QrChip(modifier: Modifier, onClick: () -> Unit) {
+    Box(modifier.size(42.dp).clip(CircleShape).background(Color.Black.copy(alpha = .32f)).clickable(onClickLabel = "My QR code", onClick = onClick), contentAlignment = Alignment.Center) {
+        Icon(androidx.compose.material.icons.Icons.Default.QrCode2, "My QR code", tint = Color.White, modifier = Modifier.size(24.dp))
+    }
 }

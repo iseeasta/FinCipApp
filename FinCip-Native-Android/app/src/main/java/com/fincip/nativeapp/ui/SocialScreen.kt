@@ -88,7 +88,7 @@ fun startQrScan(context: Context, onResult: (String?) -> Unit) {
 }
 
 @Composable
-fun SocialScreen(workspace: JsonObject, cloud: JsonObject, level: Int, onLocal: (JsonObject.() -> Unit) -> Unit, onOpenCloud: () -> Unit, onUniverse: () -> Unit) {
+fun SocialScreen(workspace: JsonObject, cloud: JsonObject, level: Int, onLocal: (JsonObject.() -> Unit) -> Unit, onOpenCloud: () -> Unit) {
     val s = MaterialTheme.colorScheme
     val context = LocalContext.current
     val tap = rememberTap()
@@ -140,7 +140,6 @@ fun SocialScreen(workspace: JsonObject, cloud: JsonObject, level: Int, onLocal: 
             }
             if (busy) Text("Syncing…", Modifier.padding(top = 8.dp), fontSize = 12.sp, color = s.onSurface.copy(alpha = .5f))
         }
-        NeoButton("Open my universe", Modifier.fillMaxWidth(), onClick = onUniverse)
 
         // ---- my QR
         NeoCard {

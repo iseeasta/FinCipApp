@@ -151,6 +151,8 @@ object RoomArt {
         if (room == "garden") { garden(level, weather, t, hour); return }
         val wall = when (room) { "bedroom" -> Color(0xFFFFE3EC); "living" -> Color(0xFFFCEBD9); "kitchen" -> Color(0xFFFFF3D6); "study" -> Color(0xFFE6EEFB); else -> Color(0xFFEBE1FA) }
         val floorC = when (room) { "kitchen" -> Color(0xFFF2D8C2); "relax" -> Color(0xFFD9C8F0); else -> Color(0xFFE8C9A6) }
+        drawRect(wall, Offset(-3000f, -3000f), Size(Rooms.W + 6000f, 3000f + F))
+        drawRect(floorC, Offset(-3000f, F), Size(Rooms.W + 6000f, H - F + 3000f))
         drawRect(wall, Offset(0f, 0f), Size(Rooms.W, F))
         for (i in 0 until 12) drawRect(Color.White.copy(alpha = .22f), Offset(i * 100f + 40f, 0f), Size(34f, F))
         drawRect(Color(0xFFFFFFFF), Offset(0f, F - 18f), Size(Rooms.W, 18f))
