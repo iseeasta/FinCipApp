@@ -434,21 +434,21 @@ private fun CustomizationTab(
     }
     NeoCard {
         SectionTitle("App icon")
-        Text("Pick the colour of FinCip on your home screen. It can take a few seconds to update.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurface.copy(alpha = .68f))
+        Text("Pick how FinCip looks on your home screen: ${AppIcons.options.size} styles, from plain colours to gradients and glow. It can take a few seconds to update, and some launchers restart briefly.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurface.copy(alpha = .68f))
         Spacer(Modifier.height(12.dp))
-        AppIcons.options.chunked(5).forEach { rowOpts -> Row(Modifier.fillMaxWidth().padding(bottom = 12.dp), horizontalArrangement = Arrangement.SpaceEvenly) {
+        AppIcons.options.chunked(4).forEach { rowOpts -> Row(Modifier.fillMaxWidth().padding(bottom = 12.dp), horizontalArrangement = Arrangement.SpaceEvenly) {
             rowOpts.forEach { o ->
                 val on = o.id == appIcon.id
                 Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.clickable { tap(); onAppIcon(o) }) {
                     Box(
-                        Modifier.size(56.dp).clip(RoundedCornerShape(16.dp)).background(Color(o.bg))
-                            .border(if (on) 3.dp else 1.dp, if (on) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline, RoundedCornerShape(18.dp)),
+                        Modifier.size(68.dp).clip(RoundedCornerShape(22.dp)).background(Brush.linearGradient(listOf(Color(o.bg), Color(o.bg2))))
+                            .border(if (on) 3.dp else 1.dp, if (on) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline, RoundedCornerShape(22.dp)),
                         contentAlignment = Alignment.Center
-                    ) { FinCipMark(size = 38.dp, glyph = Color(o.leaf), accent = Color(o.shoot)) }
+                    ) { FinCipMark(size = 46.dp, glyph = Color(o.leaf), accent = Color(o.shoot)) }
                     Text(o.label, style = MaterialTheme.typography.labelSmall, fontWeight = if (on) FontWeight.Black else FontWeight.Medium, modifier = Modifier.padding(top = 4.dp))
                 }
             }
-            repeat(5 - rowOpts.size) { Spacer(Modifier.size(62.dp)) }
+            repeat(4 - rowOpts.size) { Spacer(Modifier.size(68.dp)) }
         } }
     }
     Text("Your companion", fontWeight = FontWeight.Black, style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(top = 4.dp))

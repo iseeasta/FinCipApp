@@ -108,6 +108,8 @@ fun PetHomeCard(workspace: JsonObject, mood: PetMood, condition: String, streak:
         Spacer(Modifier.height(10.dp))
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(name, fontWeight = FontWeight.Black, fontSize = 20.sp, color = fg, maxLines = 1)
+            val topBadge = remember(workspace, prog.level, prog.xp) { com.fincip.nativeapp.data.Achievements.evaluate(com.fincip.nativeapp.data.Achievements.stats(workspace, prog.level, prog.xp)).let { l -> l.filter { it.tier > 0 }.maxWithOrNull(compareBy<com.fincip.nativeapp.data.AchState> { it.tier }.thenBy { it.def.id }) ?: l.first() } }
+            com.fincip.nativeapp.ui.AchBadge(topBadge.def.glyph, topBadge.def.shape, topBadge.def.hue, topBadge.tier.coerceAtLeast(1), 38.dp, locked = topBadge.tier == 0, modifier = Modifier.clickable { tap(); onLevel() })
             Text("LVL ${prog.level}", style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Black, color = bg, modifier = Modifier.clip(RoundedCornerShape(50)).background(fg).clickable { tap(); onLevel() }.padding(horizontal = 9.dp, vertical = 3.dp))
             Text("${PetStageNames[stage]} stage", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, color = fg.copy(alpha = .75f), modifier = Modifier.weight(1f), maxLines = 1)
             Text("Customize ›", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Black, color = fg, modifier = Modifier.clip(RoundedCornerShape(50)).border(1.5.dp, fg, RoundedCornerShape(50)).clickable { tap(); onClick() }.padding(horizontal = 10.dp, vertical = 4.dp))

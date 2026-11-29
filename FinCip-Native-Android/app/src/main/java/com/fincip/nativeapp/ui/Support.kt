@@ -9,6 +9,7 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -148,11 +149,13 @@ fun SupportCard() {
             Text("FinCip cannot confirm UPI payments, so nothing is recorded as received.", color = Pop.Ink.copy(alpha = .6f), fontSize = 11.sp, modifier = Modifier.padding(top = 6.dp))
         }
     }
-    Card(colors = CardDefaults.cardColors(containerColor = scheme.surface)) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Text("Every contribution helps", fontWeight = FontWeight.Bold)
-            listOf("Build better features" to "Continuous development", "Keep FinCip running" to "Testing and maintenance", "Bring new ideas to life" to "Future improvements").forEach { (a, b) ->
-                Column { Text(a, fontWeight = FontWeight.Medium); Text(b, fontSize = 12.sp, color = scheme.onSurface.copy(alpha = .6f)) }
+    NeoCard(Modifier.fillMaxWidth()) {
+        Text("Every contribution helps", fontWeight = FontWeight.Black, style = MaterialTheme.typography.titleMedium)
+        Spacer(Modifier.height(10.dp))
+        listOf("Build better features" to "Continuous development", "Keep FinCip running" to "Testing and maintenance", "Bring new ideas to life" to "Future improvements").forEach { (a, b) ->
+            Row(Modifier.fillMaxWidth().padding(bottom = 10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Box(Modifier.size(10.dp).clip(CircleShape).background(scheme.primary))
+                Column(Modifier.weight(1f)) { Text(a, fontWeight = FontWeight.Bold); Text(b, fontSize = 12.sp, color = scheme.onSurface.copy(alpha = .6f)) }
             }
         }
     }
