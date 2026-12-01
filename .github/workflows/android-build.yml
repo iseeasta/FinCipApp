@@ -6,6 +6,9 @@ on:
   push:
     branches: [main, 'redesign/**']
 
+permissions:
+  contents: write
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -59,3 +62,13 @@ jobs:
           path: FinCip-Native-Android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 14
+
+      - name: Publish to GitHub Releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp FinCip-Native-Android/app/build/outputs/apk/debug/app-debug.apk FinCip-debug.apk
+          gh release delete latest --yes --cleanup-tag || true
+          gh release create latest FinCip-debug.apk \
+            --title "FinCip latest build" --prerelease --target "${GITHUB_SHA}" \
+            --notes "Debug APK built from ${GITHUB_REF_NAME} @ ${GITHUB_SHA::7}. Always the newest build; installing over an older build may need an uninstall first because debug builds are signed with a fresh key each run."
