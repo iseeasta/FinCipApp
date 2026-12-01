@@ -78,12 +78,23 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          VER="1.0.0-build.${GITHUB_RUN_NUMBER}"
           mkdir -p ~/.m2
-          cat > ~/.m2/settings.xml <<EOF
-          <settings><servers><server><id>github</id><username>${GITHUB_ACTOR}</username><password>${GH_TOKEN}</password></server></servers></settings>
+          printf '<settings><servers><server><id>github</id><username>%s</username><password>%s</password></server></servers></settings>' "${GITHUB_ACTOR}" "${GH_TOKEN}" > ~/.m2/settings.xml
+          cat > pom.xml <<EOF
+          <project xmlns="http://maven.apache.org/POM/4.0.0">
+            <modelVersion>4.0.0</modelVersion>
+            <groupId>com.fincip</groupId>
+            <artifactId>fincip-debug</artifactId>
+            <version>${VER}</version>
+            <packaging>apk</packaging>
+            <name>FinCip Android (debug build)</name>
+            <description>FinCip, a private, on-device personal finance app for Android (Kotlin, Jetpack Compose). Latest build: #${GITHUB_RUN_NUMBER} from ${GITHUB_REF_NAME} @ ${GITHUB_SHA::7}. Debug-signed APK for testing; install from the Releases page for the easiest download.</description>
+            <url>https://github.com/${GITHUB_REPOSITORY}</url>
+            <scm><url>https://github.com/${GITHUB_REPOSITORY}</url><connection>scm:git:https://github.com/${GITHUB_REPOSITORY}.git</connection></scm>
+          </project>
           EOF
+          sed -i 's/^          //' pom.xml
           mvn -B -q org.apache.maven.plugins:maven-deploy-plugin:3.1.2:deploy-file \
             -Durl=https://maven.pkg.github.com/${GITHUB_REPOSITORY} -DrepositoryId=github \
-            -Dfile=FinCip-debug.apk -Dpackaging=apk \
-            -DgroupId=com.fincip -DartifactId=fincip-debug -Dversion=1.0.0-build.${GITHUB_RUN_NUMBER} \
-            -DgeneratePom=true
+            -Dfile=FinCip-debug.apk -Dpackaging=apk -DpomFile=pom.xml
