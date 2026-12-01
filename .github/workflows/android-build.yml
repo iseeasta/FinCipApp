@@ -87,7 +87,7 @@ jobs:
             <groupId>com.fincip</groupId>
             <artifactId>fincip-debug</artifactId>
             <version>${VER}</version>
-            <packaging>apk</packaging>
+            <packaging>jar</packaging>
             <name>FinCip Android (debug build)</name>
             <description>FinCip, a private, on-device personal finance app for Android (Kotlin, Jetpack Compose). Latest build: #${GITHUB_RUN_NUMBER} from ${GITHUB_REF_NAME} @ ${GITHUB_SHA::7}. Debug-signed APK for testing; install from the Releases page for the easiest download.</description>
             <url>https://github.com/${GITHUB_REPOSITORY}</url>
@@ -97,4 +97,4 @@ jobs:
           sed -i 's/^          //' pom.xml
           mvn -B -q org.apache.maven.plugins:maven-deploy-plugin:3.1.2:deploy-file \
             -Durl=https://maven.pkg.github.com/${GITHUB_REPOSITORY} -DrepositoryId=github \
-            -Dfile=FinCip-debug.apk -Dpackaging=apk -DpomFile=pom.xml
+            -Dfile=FinCip-debug.apk -Dpackaging=jar -DpomFile=pom.xml
